@@ -3930,3 +3930,9 @@ body.ctlmode .topbtns .ctlpill{margin-left:auto}
 .acard.blown{background:transparent;border-color:transparent;overflow:visible}
 .acard.blown>.muzcell{position:absolute;inset:0;display:block}
 .acard.blown>.muzcell>.cr-pic{position:absolute;inset:-2px;display:flex;flex-direction:column;border-radius:14px;background:var(--surface);border:2px solid var(--tc);overflow:hidden}
+/* Full-screen button: laptops and desktops only (a mouse on a wide screen), and never where full screen isn't possible */
+.fsbtn{display:none!important}
+@media (min-width:900px) and (hover:hover) and (pointer:fine){ .fsbtn{display:inline-flex!important;align-items:center;justify-content:center;gap:5px} }
+.nofs .fsbtn{display:none!important}
+.gearmini.fsbtn svg{display:block}
+

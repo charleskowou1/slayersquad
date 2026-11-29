@@ -519,6 +519,7 @@ const ACTIONS = {
   tvstart(){ tvStart(); },
   tvexit(){ tvStop(); tvFit(); ACTIONS.home(); },
   tvfull(){ tvFullscreen(); },
+  fullscreen(){ toggleFullscreen(); },
   tvmouse(v){ tvMouse(v); },
   tvcfgbudget(v){ tvCfgSet('budget',v); }, tvcfgpool(v){ tvCfgSet('poolType',v); }, tvcfglevel(v){ tvCfgSet('level',v); },   // the TV lobby's match settings, from the laptop or a phone
   tvchoose(v){ tvChoose(v); },                          // a mode on the TV's lobby, picked on the laptop
@@ -692,6 +693,15 @@ document.addEventListener('click',e=>{
 });
 // Dropdowns in Settings
 document.addEventListener('change',e=>{ const fn=e.target.dataset&&ACTIONS[e.target.dataset.change]; if(fn){ fn(e.target.value); render(); } });
+// Full screen: the ⛶ button or F (not while typing, and not with Cmd/Ctrl so the browser's own shortcuts still work)
+function toggleFullscreen(){ const d=document, el=d.documentElement;
+  try{ if(d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen||d.webkitExitFullscreen).call(d);
+       else { const go=el.requestFullscreen||el.webkitRequestFullscreen; if(go) go.call(el); } }catch(e){} }
+document.addEventListener('keydown',e=>{ if((e.key==='f'||e.key==='F') && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat){
+  const t=e.target, tag=(t&&t.tagName||'').toLowerCase(); if(tag==='input'||tag==='textarea'||tag==='select'||(t&&t.isContentEditable)) return;
+  e.preventDefault(); toggleFullscreen(); } });
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>render()));   // the icon flips to "exit"
+if(!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) document.documentElement.classList.add('nofs');
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && (S.sel||S.info||S.settings||S.quitAsk||S.askName)){ S.askName=null; S.sel=null; S.info=null; S.settings=false; S.quitAsk=false; render(); } });
 
 // Character pictures: for each card look for img/<id>.jpg (or .png / .webp). A Mark card without its own picture

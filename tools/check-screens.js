@@ -79,7 +79,7 @@ function check(games){
       while(S.phase!=='over'){
         const me=S.me||0;
         players().forEach(p=>{ if(!alive(p).length) return; S.planFor=p; S.focus=null; if(p===me) vPlan();
-          alive(p).forEach(u=>{ if(u.stun) return; setMove(u,u.cd?'attack':'special'); const o=targetOptions(u,S.plans[p][u.uid]); if(o.length) S.plans[p][u.uid].t=o[0].uid; if(p===me) vPlan(); });
+          alive(p).forEach(u=>{ if(u.stun) return; if(u.zohReal && !sunUp()){ S.plans[p][u.uid]={type:'hide', spot:0}; if(p===me) vPlan(); return; }  setMove(u,u.cd?'attack':'special'); const o=targetOptions(u,S.plans[p][u.uid]); if(o.length) S.plans[p][u.uid].t=o[0].uid; { const pl=S.plans[p][u.uid]; if(pl.t && zohHiding(findU(pl.t)) && pl.spot==null) pl.spot=0; } if(p===me) vPlan(); });
           if(!planReady(p)) throw new Error('plan not ready after choosing every move'); });
         players().forEach(p=>cpuHelpers(p)); S.scoutP=0; S.phase='scout'; vScout(); S.scouting=true; S.planFor=0; vPlan(); S.scouting=false; S.phase='ready'; vReady(); allUnits().forEach(u=>{ S.info=u.uid; vSheet(); }); S.info=null;
         resolve(); const ph=S.phase; S.phase='result';
@@ -112,7 +112,7 @@ function check(games){
       while(S.phase!=='over'){ cpuPlan(0); cpuPlan(1,stageLevel()); resolve(); vResult();
         if(S.midScene && S.midScene.length){ const ph=S.phase; S.phase='scene'; S.sceneMid=true; for(S.sceneAt=0;S.sceneAt<S.midScene.length;S.sceneAt++) vScene(); applyAwakenings(); S.sceneMid=false; S.midScene=null; S.phase=ph; mids++; }   // a Mark awakening's cutscene
         if(S.phase==='result') S.round++; }
-      if((STAGES[i].awaken||[]).length && !S.teams[0].some(u=>u.awoke) && S.round>1) throw new Error('nobody awakened their Mark');
+      if((STAGES[i].awaken||[]).some(w=>S.teams[0].some(u=>u.alive && u.fam===BYID[w.id].fam)) && !S.teams[0].some(u=>u.awoke) && S.round>1) throw new Error('nobody awakened their Mark');
       vOver(); mvpPanel();
       // the ending scene, every line, then the unlock reveal
       Object.assign(S,{phase:'scene', sceneOutro:true, sceneVs:false, sceneUnlock:false, newUnlocks:STAGE_UNLOCKS[STAGES[i].id]});

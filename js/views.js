@@ -28,10 +28,18 @@ const inPrologue = () => S.mode==='story' && STAGES[S.stage] && STAGES[S.stage].
 const firstBattle = () => S.mode!=='online' && !tipsSeen().includes('played');
 const tip = (id, text) => (typeof isCtl==='function'&&isCtl()) || !(inPrologue() || firstBattle()) || tipsSeen().includes(id) ? '' : `<div class="tip"><span class="tipk">Tip</span><p>${text}</p><button class="btn ghost small" data-a="tipok" data-v="${id}">Got it</button></div>`;
 // Game screens get a small ⚙ so music and sound can be changed mid-game (playback pauses while it's open)
+// Full screen on laptops (CK, Nov 28, 2026): a small icon beside ⚙ (and "Full screen" on the home row); F does the same.
+// CSS shows it only with a mouse on a wide screen, and never where the browser can't go full screen (iPhones).
+const FS_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+const FS_EXIT = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+const isFull = () => typeof document!=='undefined' && !!(document.fullscreenElement || document.webkitFullscreenElement);   // views.js stays DOM-free for the Node checks
+function fsBtn(home){ const on=isFull(), label=on?'Exit full screen':'Full screen';
+  return home ? `<button class="gear fsbtn" data-a="fullscreen" aria-label="${label}" title="${label} (F)">${on?FS_EXIT:FS_ICON} ${on?'Exit':'Full screen'}</button>`
+    : `<button class="btn ghost small gearmini fsbtn" data-a="fullscreen" aria-label="${label}" title="${label} (F)">${on?FS_EXIT:FS_ICON}</button>`; }
 function topbar(eyebrow, title, quit=true){
   if(typeof isCtl==='function' && isCtl()) return `<header class="top"><div><div class="eyebrow">${eyebrow}</div><div class="title">${title}</div></div><div class="topbtns">${ctlPill()}</div></header>`;   // TV controller: no Quit, just the TV link
   return `<header class="top"><div><div class="eyebrow">${eyebrow}</div><div class="title">${title}</div></div>
-    <div class="topbtns"><button class="btn ghost small gearmini" data-a="settings" aria-label="Settings">⚙</button>${quit&&S.replaying?'<button class="btn ghost small" data-a="rexit">Exit replay</button>':quit?(isAsync()?'<button class="btn ghost small" data-a="quit" data-v="home">Leave</button>':inMatch()?'<button class="btn ghost small" data-a="askquit">Quit</button>':S.mode==='story'?'<button class="btn ghost small" data-a="home">Back</button>':'<button class="btn ghost small" data-a="home">Quit</button>'):''}</div></header>`;
+    <div class="topbtns">${fsBtn()}<button class="btn ghost small gearmini" data-a="settings" aria-label="Settings">⚙</button>${quit&&S.replaying?'<button class="btn ghost small" data-a="rexit">Exit replay</button>':quit?(isAsync()?'<button class="btn ghost small" data-a="quit" data-v="home">Leave</button>':inMatch()?'<button class="btn ghost small" data-a="askquit">Quit</button>':S.mode==='story'?'<button class="btn ghost small" data-a="home">Back</button>':'<button class="btn ghost small" data-a="home">Quit</button>'):''}</div></header>`;
 }
 // In a match (from who-picks-first to the last round), Quit asks first instead of leaving straight away (CK).
 // Two-phone online games carry on without you, so they say Leave and need no warning.
@@ -332,7 +340,7 @@ const onlinePage = () => `<div class="onlinepage"><label class="pname" style="--
 function vModeSet(){
   const [,kj,title,sub]=MODE_CARDS.find(m=>m[0]===S.mode), art=(MODE_ART[S.mode]||[]).filter(id=>ART[id]);
   return `<header class="top"><div><div class="eyebrow">${esc(S.mode==='cpu'?'You vs the computer':sub)}</div><div class="title">${S.qpClassic&&S.mode==='cpu'?'Classic':esc(title)}</div></div>
-      <div class="topbtns"><button class="btn ghost small gearmini" data-a="settings" aria-label="Settings">⚙</button><button class="btn ghost small" ${S.qpClassic&&S.mode==='cpu'?'data-a="qpmode" data-v="list"':S.mode==='practice'?'data-a="openmode" data-v="cpu"':'data-a="home"'}>Back</button></div></header>
+      <div class="topbtns">${fsBtn()}<button class="btn ghost small gearmini" data-a="settings" aria-label="Settings">⚙</button><button class="btn ghost small" ${S.qpClassic&&S.mode==='cpu'?'data-a="qpmode" data-v="list"':S.mode==='practice'?'data-a="openmode" data-v="cpu"':'data-a="home"'}>Back</button></div></header>
     ${art.length&&S.mode!=='online'&&S.mode!=='local'&&S.mode!=='cpu'?`<div class="modehero" aria-hidden="true"><span class="mk">${kj}</span>${art.map(id=>`<img decoding="sync" src="${ART[id]}" alt="">`).join('')}</div>`:''}
     ${S.mode==='online'?onlinePage():S.mode==='local'?`<div class="localpage">${modeSettings()}</div>`:S.mode==='cpu'&&!S.qpClassic?gmList():S.mode==='cpu'?`<div class="localpage">${modeSettings()}</div>`:`<div class="panel modepanel">${modeSettings()}</div>`}`;
 }
@@ -370,7 +378,7 @@ function vSetup(){
   ${S.askName?`<div class="scrim"></div><div class="modal"><div class="in askname"><b>What should we call you?</b><span class="muted">Your name shows when you win, in story mode and online.</span>
     <div class="namerow"><input id="hname" type="text" maxlength="14" placeholder="Your name" aria-label="Your name"><button class="btn small" data-a="savename" data-v="hname">Save</button></div>
     <button class="btn ghost small" data-a="nameskip">Not now</button></div></div>`:''}
-  <div class="setbar">${typeof isTV==='function'&&isTV()?'':'<button class="gear tvbtn" data-a="tvstart" aria-label="TV mode" title="TV mode">📺 TV mode</button>'}<button class="gear tvjoinbtn" data-a="tvjoinopen" aria-label="Join a TV" title="Join a TV">📺 Join a TV</button><button class="gear" data-a="codex" aria-label="Codex" title="Codex">📖 Codex</button><button class="gear" data-a="settings" aria-label="Settings" title="Settings">⚙ Settings</button></div>
+  <div class="setbar">${typeof isTV==='function'&&isTV()?'':'<button class="gear tvbtn" data-a="tvstart" aria-label="TV mode" title="TV mode">📺 TV mode</button>'}<button class="gear tvjoinbtn" data-a="tvjoinopen" aria-label="Join a TV" title="Join a TV">📺 Join a TV</button><button class="gear" data-a="codex" aria-label="Codex" title="Codex">📖 Codex</button>${fsBtn(true)}<button class="gear" data-a="settings" aria-label="Settings" title="Settings">⚙ Settings</button></div>
   <div class="hero"><span class="kanji" aria-hidden="true">滅</span>
     <h1>Slayer Squad</h1>
     <div class="credit">Built by Charles Kowou · Inspired by Amelia Gray</div>
@@ -1459,9 +1467,9 @@ function vScene(){
   const st=STAGES[S.stage], lines=st.scene;
   const fx=`<span class="particles p-${ARC_FX[st.arc]||'dust'}" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i*0.73)%6}s;--s:${0.6+(i%5)*0.15}"></i>`).join('')}</span>`;
   const head=S.sceneFinale ? `<div class="scenetop"><div><div class="eyebrow">Finale</div><div class="title">${S.campaign==='dream'?'Morning':'After the Dawn'}</div><div class="splace">The Kamado home${S.campaign==='dream'?'':', and everyone who made it'}</div></div>
-      <span class="topbtns"><button class="btn ghost small gearmini" data-a="settings" aria-label="Settings">⚙</button><button class="btn ghost small" data-a="sceneskip">Skip</button></span></div>`
+      <span class="topbtns">${fsBtn()}<button class="btn ghost small gearmini" data-a="settings" aria-label="Settings">⚙</button><button class="btn ghost small" data-a="sceneskip">Skip</button></span></div>`
     : `<div class="scenetop"><div><div class="eyebrow">${esc(ARCS[st.arc].title)} · ${S.sceneMid?`Round ${S.round}`:`Battle ${S.stage+1} of ${STAGES.length}`}</div><div class="title">${esc(st.title)}</div><div class="splace">${esc(st.place)}</div></div>
-      <span class="topbtns"><button class="btn ghost small gearmini" data-a="settings" aria-label="Settings">⚙</button><button class="btn ghost small" data-a="sceneskip">Skip</button></span></div>`;
+      <span class="topbtns">${fsBtn()}<button class="btn ghost small gearmini" data-a="settings" aria-label="Settings">⚙</button><button class="btn ghost small" data-a="sceneskip">Skip</button></span></div>`;
   if(S.sceneUnlock){   // after the ending scene: what this win unlocked
     return `<div ${placeStyle(st)}class="scene arc-${st.arc} vscard unlockcard" data-a="scenenext"><span class="lbox t" aria-hidden="true"></span>${fx}${head}
       <div class="unlocktitle"><span class="eyebrow">Battle won</span>${starsOn()?`<span class="stampstars">${starRow(S.starsGot||1)}</span>
